@@ -1,0 +1,163 @@
+-- MIHA GUMBALL Lua Script for GTA V
+-- Features: Auto Steal, Boost Speed, Fly Speed, Fling Player
+-- Rainbow colored GUI
+
+local showMenu = false
+local colors = {
+    {255, 0, 0},       -- Red
+    {255, 95, 0},      -- Orange
+    {255, 255, 0},     -- Yellow
+    {0, 255, 0},       -- Green
+    {0, 0, 255},       -- Blue
+    {75, 0, 130},      -- Indigo
+    {238, 130, 238}    -- Violet
+}
+
+local options = {
+    {name = "AUTO STEAL", func = function() 
+        -- Auto steal function implementation
+        TriggerEvent('miha:autoSteal') 
+    end},
+    {name = "BOOST SPEED", func = function() 
+        -- Speed boost function
+        TriggerEvent('miha:speedBoost') 
+    end},
+    {name = "FLY SPEED", func = function() 
+        -- Enable flying
+        TriggerEvent('miha:flyMode') 
+    end},
+    {name = "FLING PLAYER", func = function() 
+        -- Fling nearest player
+        TriggerEvent('miha:flingPlayer') 
+    end}
+}
+
+-- Main thread
+Citizen.CreateThread(function()
+    while true do
+        Citizen.Wait(0)
+        if IsControlJustPressed(0, 246) then -- Y key to toggle menu
+            showMenu = not showMenu
+        end
+        
+        if showMenu then
+            -- Draw GUI background
+            DrawRect(0.15, 0.15, 0.2, 0.05 + (#options * 0.05), 0, 0, 0, 200)
+            DrawRect(0.15, 0.15, 0.2, 0.03, 50, 50, 50, 255)
+            
+            -- Draw title with rainbow effect
+            local title = "~r~M~o~I~y~H~g~A ~b~G~p~U~v~M~r~B~o~A~y~L~g~L~b~"
+            DrawText2D(title, 0.15, 0.12, 0.6, 6)
+            
+            -- Draw options with color cycling
+            for i, option in ipairs(options) do
+                local colorIndex = (GetGameTimer() // 200 + i) % #colors + 1
+                local color = colors[colorIndex]
+                
+                -- Selected option highlight
+                if IsMouseInArea(0.05, 0.25, 0.17 + (i * 0.05), 0.02) then
+                    DrawRect(0.15, 0.17 + (i * 0.05), 0.2, 0.04, 30, 30, 30, 220)
+                    
+                    if IsControlJustPressed(0, 237) then -- Left click
+                        option.func()
+                    end
+                end
+                
+                DrawText2D("~"..colorIndex.."~"..option.name, 0.05, 0.15 + (i * 0.05), 0.4, 4)
+            end
+        end
+    end
+end)
+
+-- Helper function for 2D text
+function DrawText2D(text, x, y, scale, font)
+    SetTextFont(font)
+    SetTextProportional(false)
+    SetTextScale(scale, scale)
+    SetTextColour(255, 255, 255, 255)
+    SetTextDropShadow(0, 0, 0, 0, 255)
+    SetTextEdge(1, 0, 0, 0, 255)
+    SetTextDropShadow()
+    SetTextOutline()
+    SetTextEntry("STRING")
+    AddTextComponentString(text)
+    DrawText(x, y)
+end
+
+-- Helper function to check mouse position
+function IsMouseInArea(x, y, width, height)
+    local resX, resY = GetActiveScreenResolution()
+    local mouseX, mouseY = GetNuiCursorPosition()
+    
+    mouseX = mouseX / resX
+    mouseY = mouseY / resY
+    
+    return (mouseX >= x - width/2 and mouseX <= x + width/2) and 
+           (mouseY >= y - height/2 and mouseY <= y + height/2)
+end
+
+-- Event implementations (placeholder - implement according to your needs)
+RegisterNetEvent('miha:autoSteal')
+AddEventHandler('miha:autoSteal', function()
+    -- Implementation for auto stealing vehicles
+    local playerPed = PlayerPedId()
+    local vehicle = GetClosestVehicle(GetEntityCoords(playerPed), 10.0, 0, 70)
+    if DoesEntityExist(vehicle) then
+        TaskEnterVehicle(playerPed, vehicle, 5000, -1, 1.0, 1, 0)
+    end
+end)
+
+RegisterNetEvent('miha:speedBoost')
+AddEventHandler('miha:speedBoost', function()
+    -- Implementation for speed boost
+    local vehicle = GetVehiclePedIsIn(PlayerPedId(), false)
+    if vehicle ~= 0 then
+        SetVehicleBoostActive(vehicle, true)
+        SetVehicleForwardSpeed(vehicle, 120.0)
+    end
+end)
+
+RegisterNetEvent('miha:flyMode')
+AddEventHandler('miha:flyMode', function()
+    -- Implementation for flight mode
+    local playerPed = PlayerPedId()
+    local vehicle = GetVehiclePedIsUsing(playerPed)
+    
+    if vehicle ~= 0 then
+        SetEntityCollision(vehicle, false, false)
+        SetEntityHasGravity(vehicle, false)
+        SetVehicleForwardSpeed(vehicle, 50.0)
+    end
+end)
+
+RegisterNetEvent('miha:flingPlayer')
+AddEventHandler('miha:flingPlayer', function()
+    -- Implementation to fling nearest player
+    local targetPed = GetPlayerPed(GetNearestPlayer())
+    if DoesEntityExist(targetPed) then
+        ApplyForceToEntity(targetPed, 1, 0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 1, false, true, true, false, true)
+    end
+end)
+
+function GetNearestPlayer()
+    local players = GetActivePlayers()
+    local closestDistance = -1
+    local closestPlayer = -1
+    local ply = PlayerPedId()
+    local plyCoords = GetEntityCoords(ply, false)
+    
+    for i=1, #players do
+        local target = GetPlayerPed(players[i])
+        if target ~= ply then
+            local targetCoords = GetEntityCoords(target, false)
+            local distance = #(plyCoords - targetCoords)
+            
+            if (closestDistance == -1 or distance < closestDistance) then
+                closestPlayer = players[i]
+                closestDistance = distance
+            end
+        end
+    end
+    
+    return closestPlayer
+end
